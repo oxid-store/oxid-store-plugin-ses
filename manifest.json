@@ -1,10 +1,10 @@
 {
   "slug": "ses",
   "name": "Amazon SES E-mail",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": "OxidStore",
   "type": "email",
-  "category": "email",
+  "category": "other",
   "min_oxidstore_version": "0.0.3-alpha",
   "description": "Sends the store's e-mail (orders, account, password recovery) through Amazon SES.",
   "permissions": ["email.*.amazonaws.com"],
