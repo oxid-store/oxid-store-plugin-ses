@@ -8,6 +8,8 @@ type HmacSha256 = Hmac<Sha256>;
 
 #[derive(Deserialize)]
 struct Config {
+    from_email: Option<String>,
+    from_name: Option<String>,
     region: Option<String>,
     access_key_id: Option<String>,
     secret_access_key: Option<String>,
@@ -84,6 +86,20 @@ fn valid_region(region: &str) -> bool {
         && region.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
+/// The sender: the plugin's own settings win; the store's e-mail settings are the fallback.
+fn pick_sender(
+    own_email: Option<&str>,
+    own_name: Option<&str>,
+    store_email: Option<&str>,
+    store_name: Option<&str>,
+) -> Option<(String, Option<String>)> {
+    let clean = |v: Option<&str>| v.map(str::trim).filter(|s| !s.is_empty()).map(String::from);
+    if let Some(email) = clean(own_email).filter(|e| e.contains('@')) {
+        return Some((email, clean(own_name)));
+    }
+    clean(store_email).filter(|e| e.contains('@')).map(|e| (e, clean(store_name)))
+}
+
 fn sender(email: &str, name: Option<&str>) -> String {
     let clean = |s: &str| s.chars().filter(|c| !c.is_control() && !matches!(c, '<' | '>' | '"')).collect::<String>();
     match name.map(clean).filter(|n| !n.trim().is_empty()) {
@@ -130,12 +146,17 @@ pub fn send_email(Json(input): Json<Input>) -> FnResult<Json<Output>> {
     if !valid_region(region) {
         return fail("The AWS region is not valid. Example: us-east-1.");
     }
-    let Some(from_email) = input.from_email.as_deref().filter(|e| e.contains('@')) else {
-        return fail("Set the sender e-mail in the store's e-mail settings.");
+    let Some((from_email, from_name)) = pick_sender(
+        input.config.from_email.as_deref(),
+        input.config.from_name.as_deref(),
+        input.from_email.as_deref(),
+        input.from_name.as_deref(),
+    ) else {
+        return fail("Set the sender e-mail in this plugin's settings or in the store's e-mail settings.");
     };
 
     let body = json!({
-        "FromEmailAddress": sender(from_email, input.from_name.as_deref()),
+        "FromEmailAddress": sender(&from_email, from_name.as_deref()),
         "Destination": { "ToAddresses": [input.to] },
         "Content": { "Simple": {
             "Subject": { "Data": input.subject, "Charset": "UTF-8" },
@@ -200,6 +221,20 @@ mod tests {
         );
     }
 
+
+    #[test]
+    fn plugin_sender_wins_and_store_sender_is_the_fallback() {
+        assert_eq!(
+            pick_sender(Some("a@x.com"), Some("A"), Some("b@x.com"), Some("B")),
+            Some(("a@x.com".to_string(), Some("A".to_string())))
+        );
+        assert_eq!(
+            pick_sender(Some("  "), None, Some("b@x.com"), Some("B")),
+            Some(("b@x.com".to_string(), Some("B".to_string())))
+        );
+        assert_eq!(pick_sender(None, None, None, None), None);
+        assert_eq!(pick_sender(Some("nope"), None, Some("also nope"), None), None);
+    }
     #[test]
     fn region_cannot_change_the_host() {
         assert!(valid_region("sa-east-1"));

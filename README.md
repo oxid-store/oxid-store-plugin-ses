@@ -22,7 +22,8 @@ Precisa só do Docker:
 2. No IAM, crie um usuário que só possa enviar e-mail (`ses:SendEmail`) e gere uma chave de acesso.
 3. No Admin, em `/admin/plugins`, envie `dist/ses.oxid`.
 4. Informe a região, o ID e a chave secreta (ela fica criptografada) e ative o plugin.
-5. Defina o e-mail e o nome do remetente em Configurações, na parte de e-mail, e use o envio de teste.
+5. Preencha o e-mail e o nome do remetente nas configurações do plugin (se ficarem vazios, vale o remetente das configurações de e-mail da loja).
+6. Abra a aba **Teste** do plugin, digite um e-mail seu e envie: ele usa as configurações salvas, mesmo com o plugin ainda inativo, e mostra o motivo se a chave ou o remetente estiverem errados.
 
 ## O que ele não faz
 
