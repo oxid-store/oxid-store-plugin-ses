@@ -20,6 +20,8 @@ struct Input {
     to: String,
     subject: String,
     text: String,
+    /// The same message with the store's logo and color; older cores do not send it.
+    html: Option<String>,
     from_email: Option<String>,
     from_name: Option<String>,
     amz_date: String,
@@ -155,12 +157,16 @@ pub fn send_email(Json(input): Json<Input>) -> FnResult<Json<Output>> {
         return fail("Set the sender e-mail in this plugin's settings or in the store's e-mail settings.");
     };
 
+    let mut message_body = json!({ "Text": { "Data": input.text, "Charset": "UTF-8" } });
+    if let Some(html) = input.html.as_deref().filter(|h| !h.trim().is_empty()) {
+        message_body["Html"] = json!({ "Data": html, "Charset": "UTF-8" });
+    }
     let body = json!({
         "FromEmailAddress": sender(&from_email, from_name.as_deref()),
         "Destination": { "ToAddresses": [input.to] },
         "Content": { "Simple": {
             "Subject": { "Data": input.subject, "Charset": "UTF-8" },
-            "Body": { "Text": { "Data": input.text, "Charset": "UTF-8" } }
+            "Body": message_body
         } }
     })
     .to_string()

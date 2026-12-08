@@ -1,7 +1,7 @@
 {
   "slug": "ses",
   "name": "Amazon SES E-mail",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "OxidStore",
   "type": "email",
   "category": "other",

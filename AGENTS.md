@@ -16,3 +16,4 @@ password recovery) through Amazon SES (API v2). It replaces SMTP while it is act
   unverified address in the SES sandbox), limit reached or outage.
 - The Test tab of the plugin in the Admin sends a test message with the saved settings, even before
   the plugin is active, so a wrong key or an unverified sender shows up before it matters.
+- The message goes as text and as HTML (`html`, with the store's logo and color). A core that does not send `html` gets a text-only message.
